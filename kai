@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NEON DRIFT V5 — Combo · Tracks · Garage</title>
+<style>
+:root{color-scheme:dark;--cyan:#59f3e7;--pink:#ff5ca8;--panel:rgba(7,13,25,.88)}
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#080e17;color:#effcff;font-family:Inter,system-ui,Arial,sans-serif;cursor:none}
+canvas{display:block;width:100vw;height:100vh;cursor:none}
+.panel{background:var(--panel);border:1px solid #59f3e755;border-radius:14px;box-shadow:0 8px 30px #0008;backdrop-filter:blur(12px)}
+.hud{position:fixed;inset:14px 16px auto;display:flex;align-items:flex-start;justify-content:space-between;gap:10px;pointer-events:none}
+.brand{padding:11px 15px;letter-spacing:.2em;color:var(--cyan);font-size:12px;font-weight:900}
+.stats{display:flex;gap:8px}.stat{padding:9px 13px;min-width:90px}.label{font-size:9px;color:#91a8bd;letter-spacing:.15em;text-transform:uppercase}.value{font-size:20px;font-weight:900;font-variant-numeric:tabular-nums}
+.actions{display:flex;gap:8px;pointer-events:auto}
+button,select{background:#102d39;color:#eaffff;border:1px solid #59f3e777;border-radius:9px;padding:9px 12px;font-weight:800;cursor:none}
+#neonCursor{position:fixed;left:0;top:0;width:32px;height:32px;margin:-16px 0 0 -16px;pointer-events:none;z-index:99999;will-change:transform}
+#neonCursor svg{display:block;width:32px;height:32px;filter:drop-shadow(0 0 6px #59f3e7)}
+#neonCursor.hot svg{filter:drop-shadow(0 0 10px #ff5ca8)}
+#neonCursor.hot .ring{stroke:#ff5ca8}
+#neonCursor.hot .dot{fill:#59f3e7}
+button:hover{background:#1a4652}button.active{background:#155a61;border-color:#8affef}
+.help{position:fixed;bottom:14px;left:16px;padding:10px 14px;font-size:11px;color:#b6cbd5;line-height:1.5;max-width:min(520px,calc(100vw - 32px))}
+.help b{color:#fff}
+.toast{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);text-align:center;pointer-events:none;font-weight:1000;letter-spacing:.2em;text-shadow:0 3px 25px #000;color:#dffffb;font-size:22px;transition:opacity .25s}
+.toast small{display:block;font-size:10px;color:#a9c2ce;margin-top:8px;letter-spacing:.12em}
+.comboToast{position:fixed;top:28%;left:50%;transform:translateX(-50%);text-align:center;pointer-events:none;font-weight:1000;letter-spacing:.18em;text-shadow:0 3px 20px #000;color:#ff8ec8;font-size:28px;opacity:0;transition:opacity .2s}
+.screen{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 42%,#163342dd,#050a13f2 72%);z-index:20;padding:18px}
+.screen.hidden{display:none}
+.menuCard{width:min(680px,96vw);padding:clamp(18px,4vw,34px);text-align:center}
+.menuEyebrow{color:var(--cyan);font-size:11px;font-weight:900;letter-spacing:.28em}
+.menuTitle{font-size:clamp(34px,8vw,68px);font-weight:1000;letter-spacing:.08em;margin:7px 0 0;text-shadow:0 0 28px #59f3e766}
+.menuSub{color:#a9c1ce;font-size:12px;letter-spacing:.12em;margin:4px 0 20px}
+.menuButtons{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:20px}
+.menuButtons button{min-width:145px;padding:13px 18px;font-size:13px}
+.primary{background:#11606a;border-color:#83fff0}
+.garageScreen .menuCard{max-width:760px}
+.garageLayout{display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:center;text-align:left;margin-top:18px}
+.carPreview{min-height:220px;border-radius:16px;background:radial-gradient(ellipse,#1c4350,#0a1420 72%);border:1px solid #59f3e744;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.previewCar{width:min(95%,330px);height:145px;filter:drop-shadow(0 12px 16px #000b)}
+.garageControls{padding:4px}
+.garageControls label{margin-top:12px;display:block;color:#9eb5c5;font-size:10px;text-transform:uppercase;letter-spacing:.12em}
+.garageControls .colors{margin-top:7px;display:flex;gap:7px;flex-wrap:wrap}
+.modelName{color:#efffff;font-size:19px;font-weight:900;margin-bottom:5px}
+.modelDesc{color:#9eb5c5;font-size:11px;line-height:1.5}
+.backBtn{position:absolute;top:18px;left:18px}
+.swatch{width:25px;height:25px;padding:0;border-radius:50%;border:2px solid #ffffff66}
+.swatch.chosen{outline:2px solid white;outline-offset:2px}
+.trackPick{display:flex;gap:8px;justify-content:center;margin-top:12px;flex-wrap:wrap}
+.trackPick button{min-width:120px;font-size:12px}
+@media(max-width:620px){.garageLayout{grid-template-columns:1fr;gap:10px}.carPreview{min-height:145px}.previewCar{height:100px}.garageScreen .menuCard{padding:15px}.garageControls{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}.garageControls .modelName,.garageControls .modelDesc,.garageControls .colors{grid-column:1/-1}}
+@media(max-width:760px){.hud{flex-wrap:wrap}.stats{order:3;width:100%}.stat{flex:1;min-width:0}.value{font-size:16px}.help{left:10px;bottom:10px;font-size:9px;max-width:calc(100vw - 32px)}.brand{padding:9px}.actions button{padding:8px;font-size:10px}}
+</style>
+</head>
+<body>
+<div id="neonCursor" aria-hidden="true">
+ <svg viewBox="0 0 32 32" width="32" height="32">
+  <circle class="ring" cx="16" cy="16" r="6" fill="none" stroke="#59f3e7" stroke-width="2"/>
+  <circle class="dot" cx="16" cy="16" r="2.2" fill="#ff5ca8"/>
+  <line x1="16" y1="1" x2="16" y2="9" stroke="#59f3e7" stroke-width="2" stroke-linecap="round"/>
+  <line x1="16" y1="23" x2="16" y2="31" stroke="#59f3e7" stroke-width="2" stroke-linecap="round"/>
+  <line x1="1" y1="16" x2="9" y2="16" stroke="#59f3e7" stroke-width="2" stroke-linecap="round"/>
+  <line x1="23" y1="16" x2="31" y2="16" stroke="#59f3e7" stroke-width="2" stroke-linecap="round"/>
+ </svg>
+</div>
+<canvas id="game"></canvas>
+
+<!-- HOME -->
+<div class="screen" id="homeScreen">
+ <div class="panel menuCard">
+  <div class="menuEyebrow">✦ ARCADE DRIFT EXPERIENCE ✦</div>
+  <div class="menuTitle">NEON DRIFT</div>
+  <div class="menuSub">BUILD SPEED · SLIDE SIDEWAYS · OWN THE NIGHT</div>
+  <div class="menuButtons">
+   <button class="primary" id="playBtn">▶ PLAY</button>
+   <button id="openGarageBtn">▣ GARAGE</button>
+  </div>
+  <div class="trackPick" id="trackPick">
+   <button id="trackOval" class="active">◯ OVAL</button>
+   <button id="trackFigure">∞ FIGURE-8</button>
+   <button id="trackStraight">═ STRAIGHT</button>
+  </div>
+  <div class="trackPick" id="mapPick" style="margin-top:8px">
+   <button id="mapTokyo" class="active">🗼 TOKYO</button>
+   <button id="mapNewyork">🗽 NEW YORK</button>
+   <button id="mapParis">🗼 PARIS</button>
+   <button id="mapLondon">🎡 LONDON</button>
+   <button id="mapShanghai">🏙️ SHANGHAI</button>
+  </div>
+  <div class="modelDesc" style="margin-top:16px">WASD / ARROWS · SPACE handbrake · R reset</div>
+ </div>
+</div>
+
+<!-- GARAGE -->
+<div class="screen garageScreen hidden" id="garageScreen">
+ <button class="backBtn" id="garageBack">← BACK</button>
+ <div class="panel menuCard">
+  <div class="menuEyebrow">YOUR PERSONAL WORKSHOP</div>
+  <div class="menuTitle" style="font-size:clamp(28px,6vw,46px)">THE GARAGE</div>... （残り23 KB）
